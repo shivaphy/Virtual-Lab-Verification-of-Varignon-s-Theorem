@@ -1,0 +1,480 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Virtual Lab: Varignon’s Theorem</title>
+    <style>
+        :root {
+            --primary: #2563eb;
+            --secondary: #64748b;
+            --bg: #f1f5f9;
+            --card: #ffffff;
+            --accent: #f59e0b;
+            --component: #dc2626;
+            --success: #059669;
+        }
+
+        body {
+            font-family: 'Inter', system-ui, -apple-system, sans-serif;
+            background-color: var(--bg);
+            color: #1e293b;
+            margin: 0;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            padding: 20px;
+        }
+
+        .container { max-width: 1150px; width: 100%; }
+
+        header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            background: white;
+            padding: 1.5rem 2rem;
+            border-radius: 12px;
+            box-shadow: 0 1px 3px rgba(0,0,0,0.1);
+            margin-bottom: 1rem;
+        }
+
+        /* Theory & Procedure Styling */
+        .doc-section {
+            background: white;
+            border-radius: 12px;
+            padding: 1rem;
+            margin-bottom: 1.5rem;
+            box-shadow: 0 1px 3px rgba(0,0,0,0.1);
+        }
+
+        summary {
+            font-weight: 700;
+            cursor: pointer;
+            color: var(--primary);
+            padding: 0.5rem;
+            outline: none;
+            font-size: 1.1rem;
+        }
+
+        .doc-content {
+            padding: 1rem;
+            line-height: 1.6;
+            font-size: 0.95rem;
+            border-top: 1px solid #e2e8f0;
+            margin-top: 0.5rem;
+        }
+
+        .doc-content h3 { color: #0f172a; margin-top: 1rem; border-bottom: 2px solid var(--bg); display: inline-block;}
+        .doc-content code { background: #f1f5f9; padding: 2px 5px; border-radius: 4px; font-family: monospace; }
+
+        .lab-layout {
+            display: grid;
+            grid-template-columns: 1fr 380px;
+            gap: 20px;
+        }
+
+        #canvas-container {
+            background: white;
+            border-radius: 12px;
+            box-shadow: 0 10px 15px -3px rgba(0,0,0,0.1);
+            position: relative;
+            overflow: hidden;
+            border: 1px solid #e2e8f0;
+        }
+
+        canvas { display: block; cursor: crosshair; }
+
+        .controls {
+            background: var(--card);
+            padding: 1.5rem;
+            border-radius: 12px;
+            box-shadow: 0 4px 6px rgba(0,0,0,0.05);
+            display: flex;
+            flex-direction: column;
+            gap: 1rem;
+        }
+
+        .toggle-box {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            padding: 10px;
+            background: #f8fafc;
+            border-radius: 8px;
+            border: 1px solid #e2e8f0;
+        }
+
+        .live-data {
+            padding: 1rem;
+            background: #1e293b;
+            color: #f8fafc;
+            border-radius: 8px;
+            font-family: 'JetBrains Mono', monospace;
+            font-size: 0.85rem;
+        }
+
+        .data-row { display: flex; justify-content: space-between; margin-bottom: 6px; }
+        .highlight-a { color: var(--accent); }
+        .highlight-b { color: #60a5fa; }
+
+        button {
+            padding: 12px;
+            border: none;
+            border-radius: 6px;
+            font-weight: 600;
+            cursor: pointer;
+            transition: all 0.2s;
+        }
+
+        .btn-primary { background: var(--primary); color: white; }
+        .btn-primary:hover { background: #1d4ed8; transform: translateY(-1px); }
+
+        .instructions {
+            margin-top: 0.5rem;
+            padding: 1rem;
+            background: #eff6ff;
+            border-left: 4px solid var(--primary);
+            border-radius: 8px;
+            font-size: 0.82rem;
+        }
+        .instructions h4 { margin: 0 0 8px 0; color: var(--primary); }
+        .instructions ul { padding-left: 18px; margin: 0; }
+        .instructions li { margin-bottom: 4px; color: #1e3a8a; }
+
+        table {
+            width: 100%;
+            border-collapse: collapse;
+            background: white;
+            margin-top: 20px;
+            border-radius: 12px;
+            overflow: hidden;
+            box-shadow: 0 4px 6px rgba(0,0,0,0.05);
+        }
+
+        th, td { padding: 12px; text-align: left; border-bottom: 1px solid #f1f5f9; font-size: 0.8rem; }
+        th { background: #f8fafc; color: var(--secondary); text-transform: uppercase; letter-spacing: 0.05em; }
+
+        .switch {
+            position: relative;
+            display: inline-block;
+            width: 34px;
+            height: 18px;
+        }
+
+        .switch input { opacity: 0; width: 0; height: 0; }
+        .slider {
+            position: absolute; cursor: pointer; top: 0; left: 0; right: 0; bottom: 0;
+            background-color: #ccc; transition: .4s; border-radius: 20px;
+        }
+        .slider:before {
+            position: absolute; content: ""; height: 12px; width: 12px; left: 3px; bottom: 3px;
+            background-color: white; transition: .4s; border-radius: 50%;
+        }
+        input:checked + .slider { background-color: var(--primary); }
+        input:checked + .slider:before { transform: translateX(16px); }
+    </style>
+</head>
+<body>
+
+<div class="container">
+    <header>
+        <div style="text-align: left;">
+            <h1 style="margin:0; color:#0f172a; font-size: 1.75rem;">Virtual Lab: Verification of Varignon’s Theorem</h1>
+            <p style="color:var(--secondary); margin-top:5px; font-weight: 500;">Experimental Learning Module 2026</p>
+        </div>
+        <div style="text-align: right; max-width: 400px; border-left: 3px solid var(--primary); padding-left: 15px;">
+            <div style="font-weight: 700; color: #0f172a; font-size: 1rem;">Dr Shivkumar Math</div>
+            <div style="color: var(--secondary); font-size: 0.8rem; line-height: 1.4;">
+                Professor & HOD, Department of Physics<br>
+                Jain College of Engineering, Belagavi
+            </div>
+        </div>
+    </header>
+
+    <div class="doc-section">
+        <details>
+            <summary>Click here for Theory & Experimental Procedure</summary>
+            <div class="doc-content">
+                <h3>Introduction & Theory</h3>
+                <p>
+                    <b>Varignon’s Theorem</b>, also known as the <i>Principle of Moments</i>, states that the moment of a force about any point is equal to the algebraic sum of the moments of its components about the same point.
+                </p>
+                <p>
+                    Mathematically, if a force <code>F</code> is resolved into components <code>Fx</code> and <code>Fy</code> at a point <code>(x, y)</code> relative to an origin <code>O</code>:
+                    <br>
+                    <code>Moment (Mo) = F × d</code> (Direct Method)
+                    <br>
+                    <code>Moment (Mo) = (Fx · y) + (Fy · x)</code> (Component Method)
+                </p>
+
+                <h3>Experimental Procedure</h3>
+                <ol>
+                    <li><b>Positioning:</b> Drag the blue point to set the coordinates <code>(r)</code> of the point of application of force.</li>
+                    <li><b>Force Application:</b> Drag the arrowhead to adjust the magnitude <code>(F)</code> and direction <code>(θ)</code> of the force vector.</li>
+                    <li><b>Geometric Verification:</b> Observe the <b>Orange Dashed Line</b>. This represents the perpendicular distance <code>(d)</code> from the pivot to the line of action.</li>
+                    <li><b>Component Resolution:</b> Enable the <i>"Decompose Force"</i> toggle to visualize the horizontal <code>(Fx)</code> and vertical <code>(Fy)</code> components.</li>
+                    <li><b>Data Collection:</b>
+                        <ul>
+                            <li>Observe the <i>Method A</i> and <i>Method B</i> values in the Live Sensor panel.</li>
+                            <li>Click <b>Record Observation</b> to log the current state into the data table.</li>
+                            <li>Repeat for at least 5 different force orientations and positions.</li>
+                        </ul>
+                    </li>
+                    <li><b>Error Analysis:</b> Enable <i>"Simulate Sensor Noise"</i> to observe how measurement uncertainty affects the Accuracy percentage.</li>
+                    <li><b>Documentation:</b> Use the <b>Export CSV</b> button to download your findings for your lab record.</li>
+                </ol>
+            </div>
+        </details>
+    </div>
+
+    <div class="lab-layout">
+        <div id="canvas-container">
+            <canvas id="labCanvas"></canvas>
+        </div>
+
+        <div class="controls">
+            <div class="toggle-box">
+                <label class="switch">
+                    <input type="checkbox" id="decomposeToggle">
+                    <span class="slider"></span>
+                </label>
+                <span style="font-weight:600; font-size: 0.85rem;">Decompose Force (Fx, Fy)</span>
+            </div>
+
+            <div class="toggle-box">
+                <label class="switch">
+                    <input type="checkbox" id="noiseToggle">
+                    <span class="slider"></span>
+                </label>
+                <span style="font-weight:600; font-size: 0.85rem;">Simulate Sensor Noise (±2%)</span>
+            </div>
+
+            <div class="live-data">
+                <div style="border-bottom: 1px solid #334155; padding-bottom: 8px; margin-bottom: 8px; color: #94a3b8;">LIVE SENSOR DATA</div>
+                <div class="data-row"><span>Force (F):</span> <span id="valF">0</span> N</div>
+                <div class="data-row"><span>Moment Arm (d):</span> <span id="valD">0</span> m</div>
+                <hr style="border: 0; border-top: 1px solid #334155;">
+                <div class="data-row highlight-a"><span>Method A (F × d):</span> <span id="methA">0</span></div>
+                <div class="data-row highlight-b"><span>Method B (Σ M comp):</span> <span id="methB">0</span></div>
+            </div>
+
+            <div style="display: flex; gap: 8px;">
+                <button class="btn-primary" id="logBtn" style="flex: 2;">Record Observation</button>
+                <button id="exportBtn" style="background: #0f172a; color: white; flex: 1; font-size: 0.8rem;">Export CSV</button>
+            </div>
+            
+            <button id="resetBtn" style="background: #f1f5f9; color: #64748b; font-size: 0.75rem; border: 1px solid #e2e8f0;">Reset All Observations</button>
+
+            <div class="instructions">
+                <h4>Quick Start Guide</h4>
+                <ul>
+                    <li>Drag <b>Blue Point</b> for position.</li>
+                    <li>Drag <b>Arrowhead</b> to set Force.</li>
+                    <li>Toggle <b>Noise</b> to study error.</li>
+                    <li><b>Export CSV</b> for your lab report.</li>
+                </ul>
+            </div>
+        </div>
+    </div>
+
+    <table>
+        <thead>
+            <tr>
+                <th>Trial</th>
+                <th>Force (N)</th>
+                <th>Pos (x, y)</th>
+                <th>Fx, Fy (N)</th>
+                <th>Direct (N-m)</th>
+                <th>Varignon (N-m)</th>
+                <th>Accuracy</th>
+            </tr>
+        </thead>
+        <tbody id="logBody"></tbody>
+    </table>
+</div>
+
+<script>
+    const canvas = document.getElementById('labCanvas');
+    const ctx = canvas.getContext('2d');
+    const toggle = document.getElementById('decomposeToggle');
+    const noiseToggle = document.getElementById('noiseToggle');
+
+    let width = 750;
+    let height = 500;
+    let origin = { x: 150, y: 350 }; 
+    let pos = { x: 400, y: 200 };
+    let forceEnd = { x: 500, y: 100 };
+    let isDraggingPos = false;
+    let isDraggingForce = false;
+
+    function init() {
+        canvas.width = width;
+        canvas.height = height;
+        render();
+    }
+
+    function drawArrow(x1, y1, x2, y2, color, width=2, head=10) {
+        const angle = Math.atan2(y2 - y1, x2 - x1);
+        ctx.strokeStyle = color;
+        ctx.fillStyle = color;
+        ctx.lineWidth = width;
+        ctx.beginPath();
+        ctx.moveTo(x1, y1);
+        ctx.lineTo(x2, y2);
+        ctx.stroke();
+        ctx.beginPath();
+        ctx.moveTo(x2, y2);
+        ctx.lineTo(x2 - head * Math.cos(angle - Math.PI/6), y2 - head * Math.sin(angle - Math.PI/6));
+        ctx.lineTo(x2 - head * Math.cos(angle + Math.PI/6), y2 - head * Math.sin(angle + Math.PI/6));
+        ctx.fill();
+    }
+
+    function render() {
+        ctx.clearRect(0, 0, width, height);
+        
+        ctx.strokeStyle = '#f1f5f9';
+        for(let i=0; i<width; i+=50) { ctx.beginPath(); ctx.moveTo(i,0); ctx.lineTo(i,height); ctx.stroke(); }
+        for(let i=0; i<height; i+=50) { ctx.beginPath(); ctx.moveTo(0,i); ctx.lineTo(width,i); ctx.stroke(); }
+
+        const Fx = forceEnd.x - pos.x;
+        const Fy = forceEnd.y - pos.y;
+        const rx = pos.x - origin.x;
+        const ry = pos.y - origin.y;
+        const F_mag = Math.sqrt(Fx**2 + Fy**2);
+        const moment = (rx * -Fy) - (-ry * Fx); 
+
+        const angle = Math.atan2(forceEnd.y - pos.y, forceEnd.x - pos.x);
+        ctx.save();
+        ctx.setLineDash([5, 5]);
+        ctx.strokeStyle = '#cbd5e1';
+        ctx.beginPath();
+        ctx.moveTo(pos.x - Math.cos(angle) * 1000, pos.y - Math.sin(angle) * 1000);
+        ctx.lineTo(pos.x + Math.cos(angle) * 1000, pos.y + Math.sin(angle) * 1000);
+        ctx.stroke();
+        ctx.restore();
+
+        const t = ((origin.x - pos.x) * (forceEnd.x - pos.x) + (origin.y - pos.y) * (forceEnd.y - pos.y)) / (F_mag**2);
+        const closestX = pos.x + t * (forceEnd.x - pos.x);
+        const closestY = pos.y + t * (forceEnd.y - pos.y);
+        const d = Math.abs(moment) / F_mag;
+
+        ctx.strokeStyle = '#f59e0b';
+        ctx.setLineDash([2, 2]);
+        ctx.beginPath();
+        ctx.moveTo(origin.x, origin.y);
+        ctx.lineTo(closestX, closestY);
+        ctx.stroke();
+        ctx.setLineDash([]);
+
+        if (toggle.checked) {
+            ctx.setLineDash([5, 5]);
+            drawArrow(pos.x, pos.y, pos.x + Fx, pos.y, '#dc2626', 2, 8);
+            drawArrow(pos.x + Fx, pos.y, pos.x + Fx, pos.y + Fy, '#059669', 2, 8);
+            ctx.setLineDash([]);
+        }
+
+        drawArrow(pos.x, pos.y, forceEnd.x, forceEnd.y, '#2563eb', 4);
+        ctx.fillStyle = '#2563eb';
+        ctx.beginPath(); ctx.arc(pos.x, pos.y, 7, 0, Math.PI*2); ctx.fill();
+        ctx.fillStyle = '#0f172a';
+        ctx.beginPath(); ctx.arc(origin.x, origin.y, 6, 0, Math.PI*2); ctx.fill();
+        ctx.font = "bold 10px Inter";
+        ctx.fillText("PIVOT (O)", origin.x - 25, origin.y + 20);
+
+        if (F_mag > 5) {
+            const rad = 35;
+            const isCCW = moment >= 0;
+            ctx.save();
+            ctx.translate(origin.x, origin.y);
+            if (!isCCW) ctx.scale(1, -1);
+            ctx.strokeStyle = isCCW ? '#059669' : '#dc2626';
+            ctx.lineWidth = 2;
+            ctx.beginPath(); ctx.arc(0, 0, rad, 0, Math.PI * 0.7); ctx.stroke();
+            ctx.fillStyle = isCCW ? '#059669' : '#dc2626';
+            ctx.beginPath(); ctx.moveTo(rad, -5); ctx.lineTo(rad + 5, 0); ctx.lineTo(rad, 5); ctx.fill();
+            ctx.restore();
+            ctx.fillText(isCCW ? "CCW (+)" : "CW (-)", origin.x + 40, origin.y + 5);
+        }
+
+        let dispF = F_mag;
+        let dispD = d;
+        if (noiseToggle.checked) {
+            const jitter = () => (1 + (Math.random() - 0.5) * 0.04);
+            dispF *= jitter();
+            dispD *= jitter();
+        }
+
+        const methA = dispF * dispD * (moment >= 0 ? 1 : -1);
+        document.getElementById('valF').innerText = dispF.toFixed(1);
+        document.getElementById('valD').innerText = dispD.toFixed(1);
+        document.getElementById('methA').innerText = methA.toFixed(2) + " Nm";
+        document.getElementById('methB').innerText = moment.toFixed(2) + " Nm";
+    }
+
+    canvas.addEventListener('mousedown', e => {
+        const r = canvas.getBoundingClientRect();
+        const mx = e.clientX - r.left; const my = e.clientY - r.top;
+        if (Math.hypot(mx - pos.x, my - pos.y) < 20) isDraggingPos = true;
+        else if (Math.hypot(mx - forceEnd.x, my - forceEnd.y) < 20) isDraggingForce = true;
+    });
+
+    window.addEventListener('mousemove', e => {
+        if (!isDraggingPos && !isDraggingForce) return;
+        const r = canvas.getBoundingClientRect();
+        const mx = e.clientX - r.left; const my = e.clientY - r.top;
+        if (isDraggingPos) {
+            const dx = mx - pos.x; const dy = my - pos.y;
+            pos.x = mx; pos.y = my;
+            forceEnd.x += dx; forceEnd.y += dy;
+        } else { forceEnd.x = mx; forceEnd.y = my; }
+        render();
+    });
+
+    window.addEventListener('mouseup', () => { isDraggingPos = isDraggingForce = false; });
+    toggle.addEventListener('change', render);
+    noiseToggle.addEventListener('change', render);
+
+    document.getElementById('logBtn').addEventListener('click', () => {
+        const body = document.getElementById('logBody');
+        const row = body.insertRow(0);
+        const valA = parseFloat(document.getElementById('methA').innerText);
+        const valB = parseFloat(document.getElementById('methB').innerText);
+        const acc = valB !== 0 ? (100 - Math.abs((valA - valB) / valB) * 100).toFixed(1) : 100;
+        
+        row.innerHTML = `
+            <td>#${body.rows.length}</td>
+            <td>${document.getElementById('valF').innerText}</td>
+            <td>${pos.x}, ${pos.y}</td>
+            <td>${(forceEnd.x - pos.x).toFixed(1)}, ${(pos.y - forceEnd.y).toFixed(1)}</td>
+            <td>${valA.toFixed(2)}</td>
+            <td>${valB.toFixed(2)}</td>
+            <td style="color:${acc > 98 ? 'green' : 'orange'}; font-weight:bold;">${acc}%</td>
+        `;
+    });
+
+    document.getElementById('exportBtn').addEventListener('click', () => {
+        const rows = document.querySelectorAll('table tr');
+        let csv = "Trial,Force(N),Pos(x-y),Components(Fx-Fy),MethodA(Nm),MethodB(Nm),Accuracy(%)\n";
+        document.querySelectorAll('#logBody tr').forEach(row => {
+            const data = Array.from(row.querySelectorAll('td')).map(td => td.innerText.replace(/[^\d.,#-]/g, ''));
+            csv += data.join(",") + "\n";
+        });
+        const blob = new Blob([csv], { type: 'text/csv' });
+        const url = window.URL.createObjectURL(blob);
+        const a = document.createElement('a');
+        a.setAttribute('hidden', ''); a.setAttribute('href', url); a.setAttribute('download', 'Varignon_Lab_Data.csv');
+        document.body.appendChild(a); a.click(); document.body.removeChild(a);
+    });
+
+    document.getElementById('resetBtn').addEventListener('click', () => {
+        if(confirm("Clear all experimental data?")) {
+            document.getElementById('logBody').innerHTML = '';
+            pos = { x: 400, y: 200 }; forceEnd = { x: 500, y: 100 }; render();
+        }
+    });
+
+    init();
+</script>
+</body>
+</html>
